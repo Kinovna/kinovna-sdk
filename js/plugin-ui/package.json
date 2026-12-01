@@ -1,0 +1,83 @@
+{
+	"name": "@kinovna/plugin-ui",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"description": "SDK for the web UI of Kinovna plugin pages (bridge over postMessage).",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./i18n": {
+			"types": "./src/i18n.ts",
+			"default": "./src/i18n.ts"
+		},
+		"./format": {
+			"types": "./src/format.ts",
+			"default": "./src/format.ts"
+		},
+		"./media": {
+			"types": "./src/media.ts",
+			"default": "./src/media.ts"
+		},
+		"./MediaDetails.svelte": {
+			"types": "./src/components/MediaDetails.svelte",
+			"svelte": "./src/components/MediaDetails.svelte",
+			"default": "./src/components/MediaDetails.svelte"
+		},
+		"./files": {
+			"types": "./src/files.ts",
+			"default": "./src/files.ts"
+		},
+		"./FilePicker.svelte": {
+			"types": "./src/components/FilePicker.svelte",
+			"svelte": "./src/components/FilePicker.svelte",
+			"default": "./src/components/FilePicker.svelte"
+		},
+		"./Button.svelte": {
+			"types": "./src/components/Button.svelte",
+			"svelte": "./src/components/Button.svelte",
+			"default": "./src/components/Button.svelte"
+		},
+		"./Modal.svelte": {
+			"types": "./src/components/Modal.svelte",
+			"svelte": "./src/components/Modal.svelte",
+			"default": "./src/components/Modal.svelte"
+		},
+		"./Field.svelte": {
+			"types": "./src/components/Field.svelte",
+			"svelte": "./src/components/Field.svelte",
+			"default": "./src/components/Field.svelte"
+		},
+		"./DropZone.svelte": {
+			"types": "./src/components/DropZone.svelte",
+			"svelte": "./src/components/DropZone.svelte",
+			"default": "./src/components/DropZone.svelte"
+		},
+		"./ProgressBar.svelte": {
+			"types": "./src/components/ProgressBar.svelte",
+			"svelte": "./src/components/ProgressBar.svelte",
+			"default": "./src/components/ProgressBar.svelte"
+		},
+		"./RemoveDialog.svelte": {
+			"types": "./src/components/RemoveDialog.svelte",
+			"svelte": "./src/components/RemoveDialog.svelte",
+			"default": "./src/components/RemoveDialog.svelte"
+		},
+		"./Chip.svelte": {
+			"types": "./src/components/Chip.svelte",
+			"svelte": "./src/components/Chip.svelte",
+			"default": "./src/components/Chip.svelte"
+		},
+		"./theme.css": "./src/theme.css"
+	},
+	"peerDependencies": {
+		"@lucide/svelte": "*",
+		"svelte": "^5.0.0"
+	},
+	"devDependencies": {
+		"@lucide/svelte": "latest",
+		"svelte": "^5.57.2"
+	}
+}

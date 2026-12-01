@@ -1,0 +1,125 @@
+# Reusable workflow for plugin repos (e.g. kinovna-plugins, or your own private plugin repo):
+# verifies the boundary (a plugin may only use the SDK and other plugins), builds and tests the plugins and UI,
+# and publishes new versions to a catalog (an already released version is skipped): the public one
+# (Kinovna/kinovna-plugins, GitHub Releases) or, with `private: true`, the private one on the
+# `catalog` branch of catalog-repo (e.g. a private repo of your own, packages next to index.json).
+#
+#   jobs:
+#     plugins:
+#       uses: Kinovna/kinovna-sdk/.github/workflows/plugins.yml@master
+#       secrets:
+#         catalog-token: ${{ secrets.PLUGINS_CATALOG_TOKEN }}
+name: Plugins
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: Publish new versions to the catalog
+        type: boolean
+        default: true
+      catalog-repo:
+        description: Repository of the catalog
+        type: string
+        default: Kinovna/kinovna-plugins
+      private:
+        description: Private catalog (branch `catalog` of catalog-repo, no GitHub Releases)
+        type: boolean
+        default: false
+      exclude:
+        description: Comma-separated plugin IDs of the repo that are not released to this catalog
+        type: string
+        default: ''
+    secrets:
+      catalog-token:
+        description: GitHub token with write access to the catalog repo (without it, verification only)
+        required: false
+
+jobs:
+  check:
+    name: Boundaries, build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plugins depend only on the SDK and plugins
+        run: |
+          bad=0
+          for manifest in plugins/*/Cargo.toml; do
+            deps=$(grep -oE '^kinovna-[a-z-]+' "$manifest" | sort -u | grep -vxE 'kinovna-plugin-[a-z-]+|kinovna-plugin-sdk|kinovna-extensions' || true)
+            if [ -n "$deps" ]; then
+              echo "::error file=$manifest::a plugin may only depend on kinovna-plugin-sdk, kinovna-extensions and other plugins, not: $deps"
+              bad=1
+            fi
+          done
+          exit $bad
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy and tests
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('pnpm-workspace.yaml') != ''
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        if: hashFiles('pnpm-workspace.yaml') != ''
+        with:
+          node-version: 22
+      - name: Plugin UI
+        if: hashFiles('pnpm-workspace.yaml') != ''
+        run: |
+          pnpm install
+          pnpm -r --filter "./plugins/*/ui-src" exec svelte-check --tsconfig ./tsconfig.json
+          pnpm -r --filter "./plugins/*/ui-src" build
+
+  publish:
+    name: Release to the catalog
+    needs: check
+    if: inputs.publish
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.catalog-token }}
+    steps:
+      - name: Catalog token
+        id: token
+        shell: bash
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::No catalog token: plugins are verified but not released."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          repository: Kinovna/kinovna-sdk
+          path: .sdk
+      - uses: pnpm/action-setup@v4
+        if: steps.token.outputs.ok == 'true' && hashFiles('pnpm-workspace.yaml') != ''
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok == 'true' && hashFiles('pnpm-workspace.yaml') != ''
+        with:
+          node-version: 22
+      - name: UI dependencies
+        if: steps.token.outputs.ok == 'true' && hashFiles('pnpm-workspace.yaml') != ''
+        run: pnpm install
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.token.outputs.ok == 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.token.outputs.ok == 'true'
+      - name: Release
+        if: steps.token.outputs.ok == 'true'
+        shell: pwsh
+        run: |
+          gh auth setup-git
+          git config --global user.name 'Kinovna CI'
+          git config --global user.email 'ci@kinovna.invalid'
+          ./.sdk/scripts/publish-plugins.ps1 -Root . -Repo '${{ inputs.catalog-repo }}' -Private:$${{ inputs.private }} -Exclude ('${{ inputs.exclude }}' -split ',' | Where-Object { $_ })
