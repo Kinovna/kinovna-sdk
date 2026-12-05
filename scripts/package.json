@@ -1,0 +1,10 @@
+{
+	"name": "kinovna-brand-scripts",
+	"private": true,
+	"type": "module",
+	"description": "Dependencies of make-brand.mjs (run `pnpm install` here once)",
+	"devDependencies": {
+		"@resvg/resvg-js": "^2.6.2",
+		"opentype.js": "^1.3.4"
+	}
+}

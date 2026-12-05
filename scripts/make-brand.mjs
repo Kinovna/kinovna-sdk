@@ -2,9 +2,10 @@
 // definition of the logo. Text is converted to outlines (Inter Bold), so the SVGs do not
 // depend on installed fonts.
 //
-// Usage (from the repo root, needs `pnpm install` in clients/):
-//   node scripts/make-brand.mjs            brand/*.svg, brand/png/*.png, brand/colors.json
-//   node scripts/make-brand.mjs --desktop  + regenerate clients/desktop/src-tauri/icons
+// Usage (from the repo root, needs `pnpm install` in scripts/ once):
+//   node scripts/make-brand.mjs            brand/*.svg, brand/png/*.png, brand/store/*.png, brand/colors.json
+//   node scripts/make-brand.mjs --desktop  + regenerate the desktop icons in ../clients (kinovna-clients
+//                                          checked out next to this repo)
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,14 +14,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(join(root, 'clients', 'package.json'));
+const require = createRequire(import.meta.url);
 const { Resvg } = require('@resvg/resvg-js');
 const opentype = require('opentype.js');
 
 const brand = join(root, 'brand');
 const png = join(brand, 'png');
-const cache = join(root, 'clients', 'node_modules', '.cache', 'kinovna-brand');
+const store = join(brand, 'store');
+const clients = join(root, '..', 'clients');
+const cache = join(root, 'scripts', 'node_modules', '.cache', 'kinovna-brand');
 mkdirSync(png, { recursive: true });
+mkdirSync(store, { recursive: true });
 mkdirSync(cache, { recursive: true });
 
 /** Brand colours (the same tokens as clients/web/src/app.css). */
@@ -133,6 +137,53 @@ function socialPreview(font) {
 `;
 }
 
+const TAGLINE = 'Your private cinema';
+
+/** Logo square at x/y; `rounded` false gives a full-bleed square (stores apply their own mask). */
+const iconAt = (x, y, size, rounded = true) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="${rounded ? 128 : 0}" fill="${COLORS.surface}"/>
+    <path d="${K_PATH}" fill="none" stroke="${COLORS.accent}" stroke-width="${K_STROKE}" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+
+/**
+ * Centred icon + "Kinovna" (+ optional tagline) on the dark background with the golden glow:
+ * Google Play feature graphic (1024×500) and Android TV banner (1280×720).
+ */
+function lockup(font, w, h, { iconSize, fontSize, tagline }) {
+	const gap = iconSize * 0.28;
+	const capHeight = (font.tables.os2?.sCapHeight ?? 0.727 * font.unitsPerEm) * (fontSize / font.unitsPerEm);
+	const nameWidth = textPath(font, 'Kinovna', 0, 0, fontSize, -0.025).width;
+	const left = (w - (iconSize + gap + nameWidth)) / 2;
+	const taglineSize = tagline ? Math.round(fontSize * 0.34) : 0;
+	const block = iconSize + (tagline ? taglineSize * 2.2 : 0);
+	const top = (h - block) / 2;
+	const name = textPath(font, 'Kinovna', left + iconSize + gap, top + iconSize / 2 + capHeight / 2, fontSize, -0.025);
+	let line = '';
+	if (tagline) {
+		const width = textPath(font, TAGLINE, 0, 0, taglineSize).width;
+		line = `<path d="${textPath(font, TAGLINE, (w - width) / 2, top + iconSize + taglineSize * 2, taglineSize).d}" fill="${COLORS.muted}"/>`;
+	}
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="-10%" r="80%">
+      <stop offset="0" stop-color="${COLORS.accent}" stop-opacity="0.16"/>
+      <stop offset="0.7" stop-color="${COLORS.accent}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="${COLORS.background}"/>
+  <rect width="${w}" height="${h}" fill="url(#glow)"/>
+  ${iconAt(left, top, iconSize)}
+  <path d="${name.d}" fill="${COLORS.text}"/>
+  ${line}
+</svg>
+`;
+}
+
+function renderStore(svg, file) {
+	writeFileSync(join(store, file), new Resvg(svg, { fitTo: { mode: 'original' } }).render().asPng());
+	console.log(`✓ brand/store/${file}`);
+}
+
 function write(name, svg) {
 	writeFileSync(join(brand, name), svg);
 	console.log(`✓ brand/${name}`);
@@ -162,15 +213,20 @@ render(sources['wordmark.svg'], 'wordmark.png', 1200);
 render(sources['wordmark-on-light.svg'], 'wordmark-on-light.png', 1200);
 render(sources['social-preview.svg'], 'social-preview.png');
 
+// app stores (Google Play listing; Android TV banner also for the in-app banner source)
+renderStore(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${iconAt(0, 0, 512, false)}</svg>`, 'play-icon-512.png');
+renderStore(lockup(font, 1024, 500, { iconSize: 150, fontSize: 112, tagline: true }), 'play-feature-1024x500.png');
+renderStore(lockup(font, 1280, 720, { iconSize: 220, fontSize: 164, tagline: false }), 'tv-banner-1280x720.png');
+
 writeFileSync(join(brand, 'colors.json'), JSON.stringify(COLORS, null, '\t') + '\n');
 console.log('✓ brand/colors.json');
 
 if (process.argv.includes('--desktop')) {
 	// desktop icons (ico, icns, png) from the largest export
 	execFileSync('pnpm', ['--filter', 'desktop', 'tauri', 'icon', join(png, 'icon-1024.png'), '-o', 'src-tauri/icons'], {
-		cwd: join(root, 'clients'),
+		cwd: clients,
 		stdio: 'inherit',
 		shell: true
 	});
-	console.log('✓ clients/desktop/src-tauri/icons');
+	console.log('✓ ../clients/desktop/src-tauri/icons');
 }
