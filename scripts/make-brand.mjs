@@ -218,6 +218,30 @@ renderStore(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${
 renderStore(lockup(font, 1024, 500, { iconSize: 150, fontSize: 112, tagline: true }), 'play-feature-1024x500.png');
 renderStore(lockup(font, 1280, 720, { iconSize: 220, fontSize: 164, tagline: false }), 'tv-banner-1280x720.png');
 
+// Windows MSIX package (Microsoft Store): tile, taskbar and Store logos, copied to
+// ../clients/desktop/msix/Assets. Sizes for 200 % scale; Windows scales them down.
+const msix = join(store, 'msix');
+mkdirSync(msix, { recursive: true });
+const square = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${iconAt(0, 0, size)}</svg>`;
+/** Icon centred on the surface colour (tiles, which Windows shows as full rectangles). */
+const tile = (w, h, iconSize) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+  <rect width="${w}" height="${h}" fill="${COLORS.surface}"/>
+  ${iconAt((w - iconSize) / 2, (h - iconSize) / 2, iconSize)}
+</svg>`;
+const msixAssets = {
+	'StoreLogo.png': square(100),
+	'Square44x44Logo.png': square(88),
+	'Square150x150Logo.png': tile(300, 300, 200),
+	'Wide310x150Logo.png': tile(620, 300, 200),
+	'Square310x310Logo.png': tile(620, 620, 400)
+};
+// taskbar and Start list icons in exact pixel sizes, without the tile plate
+for (const size of [16, 24, 32, 48, 256]) msixAssets[`Square44x44Logo.targetsize-${size}_altform-unplated.png`] = square(size);
+for (const [file, svg] of Object.entries(msixAssets)) {
+	writeFileSync(join(msix, file), new Resvg(svg, { fitTo: { mode: 'original' } }).render().asPng());
+}
+console.log(`✓ brand/store/msix/ (${Object.keys(msixAssets).length} files)`);
+
 writeFileSync(join(brand, 'colors.json'), JSON.stringify(COLORS, null, '\t') + '\n');
 console.log('✓ brand/colors.json');
 

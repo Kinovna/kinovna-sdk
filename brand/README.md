@@ -37,6 +37,7 @@ of the square is 25 % of the side (`rx` 128 of 512).
 | `play-icon-512.png` | Google Play app icon (512×512, full-bleed square; Play applies its own rounding). |
 | `play-feature-1024x500.png` | Google Play feature graphic (phone and TV app). |
 | `tv-banner-1280x720.png` | Google Play Android TV banner. |
+| `msix/*.png` | Microsoft Store (MSIX) tile, taskbar and Store logos; copied to `kinovna-clients` → `desktop/msix/Assets`. |
 
 ## Colors
 
