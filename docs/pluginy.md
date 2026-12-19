@@ -244,7 +244,7 @@ detail and `invoke_action(ctx, action_id, item, input)` after a click.
   and the item's external IDs; for an episode the name is its own – the series name and ID are given by
   `host.library.item(id).series` (permission `library.read`).
 - **Icons** (`icon`): `bookmark`, `bookmark-plus`, `captions`, `check`, `download`, `flag`,
-  `heart`, `list-plus`, `refresh`, `share`, `star`; an unknown icon = a spark
+  `heart`, `languages`, `list-plus`, `refresh`, `share`, `star`; an unknown icon = a spark
   (`web-packages/ui/src/icons.ts` in the server repository, shared by web and TV).
 - **Form** (`input_schema`): a JSON schema `type: object`; the web generates a dialog from it
   (`string` + `enum` = a choice, labels in `x-enum-labels` in the same order, `default` preselects).
