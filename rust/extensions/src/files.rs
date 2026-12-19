@@ -138,6 +138,14 @@ pub struct MediaInfo {
     pub external: Vec<ExternalTrackFile>,
 }
 
+/// Text of a subtitle track (`host.files.subtitle_text`): WebVTT, or ASS for ASS/SSA tracks.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SubtitleText {
+    /// `vtt` or `ass`.
+    pub format: String,
+    pub text: String,
+}
+
 #[async_trait]
 pub trait FilesHost: Send + Sync {
     /// Active storage roots.
@@ -187,5 +195,10 @@ pub trait FilesHost: Send + Sync {
     /// Media analysis: container, tracks (language, codec, subtitles) and external tracks next to the file.
     async fn media_info(&self, _root_id: Uuid, _path: &str) -> ExtResult<MediaInfo> {
         Err(crate::ExtError::Unsupported("files.media_info".into()))
+    }
+    /// Text of a subtitle track of a version (embedded or external, `track_ref` from
+    /// [`crate::ui::TrackTarget`]), converted by the server; picture subtitles are `Invalid`.
+    async fn subtitle_text(&self, _track_ref: &str) -> ExtResult<SubtitleText> {
+        Err(crate::ExtError::Unsupported("files.subtitle_text".into()))
     }
 }

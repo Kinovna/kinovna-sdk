@@ -26,6 +26,10 @@ pub mod methods {
     pub const HOME_BLOCKS: &str = "home_blocks";
     pub const ITEM_ACTIONS: &str = "item_actions";
     pub const INVOKE_ACTION: &str = "invoke_action";
+    /// Actions on version tracks (`{ ctx, item }` → `Vec<TrackAction>`), only with `capabilities.track_actions`.
+    pub const TRACK_ACTIONS: &str = "track_actions";
+    /// Click on a track action (`{ ctx, action_id, item, track: TrackTarget, input }` → `ActionResult`).
+    pub const INVOKE_TRACK_ACTION: &str = "invoke_track_action";
     pub const RUN_TASK: &str = "run_task";
     pub const CHECK_USER_SETTINGS: &str = "check_user_settings";
     pub const PLAYBACK_RESUME: &str = "playback.resume";
@@ -103,6 +107,8 @@ pub mod host {
     pub const FILES_READ: &str = "host.files.read";
     pub const FILES_WRITE: &str = "host.files.write";
     pub const FILES_MEDIA_INFO: &str = "host.files.media_info";
+    /// `{ track_ref }` → `SubtitleText` (permission `files.read`).
+    pub const FILES_SUBTITLE_TEXT: &str = "host.files.subtitle_text";
     pub const FILES_UPLOAD: &str = "host.files.upload";
     /// Notifications to users (the bell in Kinovna).
     pub const NOTIFY: &str = "host.notifications.send";
@@ -282,6 +288,9 @@ pub struct Capabilities {
     pub home_blocks: Option<i32>,
     #[serde(default)]
     pub item_actions: bool,
+    /// Actions on the tracks of title versions (`track_actions`, `invoke_track_action`).
+    #[serde(default)]
+    pub track_actions: bool,
     #[serde(default)]
     pub tasks: Vec<TaskSpec>,
     /// Verification of user settings (the "Verify" button in the profile).

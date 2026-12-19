@@ -93,6 +93,51 @@ pub struct UiAction {
     pub input_schema: Option<JsonSchema>,
 }
 
+/// Action on a track of a title version (`capabilities.track_actions`): shown in the version's
+/// track list next to every track of one of `kinds` (`subtitle`, `audio`), e.g. "Translate".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrackAction {
+    #[serde(flatten)]
+    pub action: UiAction,
+    /// Track kinds the action applies to (`subtitle`, `audio`).
+    pub kinds: Vec<String>,
+    /// Only text subtitles (not pictures like PGS or VobSub).
+    #[serde(default)]
+    pub text_only: bool,
+}
+
+/// The track a track action was invoked on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrackTarget {
+    /// Title version (file).
+    pub file_id: Uuid,
+    /// `emb_<file>_<index>` (embedded in the file) or `ext_<id>` (external track): readable as text through
+    /// `host.files.subtitle_text`.
+    pub track_ref: String,
+    /// `subtitle` or `audio`.
+    pub kind: String,
+    /// External track (a file next to the video or stored by the server).
+    pub external: bool,
+    /// ISO 639-2 language.
+    #[serde(default)]
+    pub language: Option<String>,
+    pub codec: String,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub forced: bool,
+    #[serde(default)]
+    pub sdh: bool,
+    /// Text subtitles (not pictures).
+    #[serde(default)]
+    pub text: bool,
+    /// Storage root and relative path of the video (local versions only).
+    #[serde(default)]
+    pub root_id: Option<Uuid>,
+    #[serde(default)]
+    pub rel_path: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ActionResult {
     pub message: Option<String>,
@@ -119,6 +164,20 @@ pub trait ItemActionProvider: Send + Sync {
         item: &ItemRef,
         input: serde_json::Value,
     ) -> ExtResult<ActionResult>;
+    /// Actions on the tracks of the title's versions (`capabilities.track_actions`).
+    async fn track_actions(&self, _ctx: &UserCtx, _item: &ItemRef) -> ExtResult<Vec<TrackAction>> {
+        Ok(Vec::new())
+    }
+    async fn invoke_track(
+        &self,
+        _ctx: &UserCtx,
+        _action_id: &str,
+        _item: &ItemRef,
+        _track: &TrackTarget,
+        _input: serde_json::Value,
+    ) -> ExtResult<ActionResult> {
+        Err(crate::ExtError::NotFound)
+    }
 }
 
 #[cfg(test)]

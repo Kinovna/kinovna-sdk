@@ -37,6 +37,8 @@ Types and constants: `rust/plugin-sdk/src/protocol.rs`.
 | `home_blocks` | `{ ctx: UserCtx }` | `UiBlock[]` |
 | `item_actions` | `{ ctx, item: ItemRef }` | `UiAction[]` |
 | `invoke_action` | `{ ctx, action_id, item, input }` | `ActionResult` |
+| `track_actions` | `{ ctx, item: ItemRef }` | `TrackAction[]` (`capabilities.track_actions`) |
+| `invoke_track_action` | `{ ctx, action_id, item, track: TrackTarget, input }` | `ActionResult` |
 | `run_task` | `{ task: { task_id, run_id } }` | `TaskOutcome` |
 | `check_user_settings` | `{ user_id, values }` | message (string) |
 | `account.status` / `account.start` / `account.poll` / `account.disconnect` | `{ user_id }` | linking an account with a service by code (OAuth device flow), `capabilities.account_link` |
@@ -279,6 +281,31 @@ async fn invoke_action(&self, _host: &Host, _ctx: UserCtx, action_id: String, _i
         "pick" => Ok(ActionResult { message: Some(format!("Selected: {}", input["choice"])), refresh: false }),
         _ => Err(ExtError::NotFound),
     }
+}
+```
+
+### Track actions (`capabilities.track_actions`)
+
+Actions on a single track of a title version: the web shows them as small buttons in the version's
+**Tracks** list, next to every embedded stream and external track of the action's `kinds`
+(`subtitle`, `audio`); `text_only: true` hides them on picture subtitles (PGS, VobSub). The server
+calls `track_actions(ctx, item)` with the detail (same 10 s limit and rules as `item_actions`) and on
+a click `invoke_track_action(ctx, action_id, item, track, input)`, where `track: TrackTarget` names
+the version (`file_id`, `root_id`, `rel_path`) and the track (`track_ref`, `kind`, `external`,
+`language`, `codec`, `title`, `forced`, `sdh`, `text`). The server checks that the track belongs to
+the item and matches the action's `kinds`/`text_only`.
+
+The track text (embedded or external, any text format) is read with `host.files.subtitle_text
+{ track_ref }` → `{ format: "vtt" | "ass", text }` (permission `files.read`; ASS/SSA tracks stay ASS,
+others come as WebVTT; picture subtitles are an error).
+
+```rust
+async fn track_actions(&self, _host: &Host, ctx: UserCtx, _item: ItemRef) -> ExtResult<Vec<TrackAction>> {
+    Ok(vec![TrackAction {
+        action: UiAction { id: "translate".into(), label: "Translate".into(), icon: Some("languages".into()), input_schema: None },
+        kinds: vec!["subtitle".into()],
+        text_only: true,
+    }])
 }
 ```
 

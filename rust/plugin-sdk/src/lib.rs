@@ -30,7 +30,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use kinovna_extensions::events::DomainEvent;
 pub use kinovna_extensions::files::{
     ExternalTrackFile, FileContent, FileEntry, FileTarget, FilesHost, LibraryLink, MediaInfo,
-    MediaStream, StorageRoot, UploadTicket,
+    MediaStream, StorageRoot, SubtitleText, UploadTicket,
 };
 use kinovna_extensions::host::{
     IndexedItem, ItemInfo, ItemProgress, KvStore, LibraryHost, UserSettings, WatchedItem,
@@ -52,6 +52,7 @@ use kinovna_extensions::subtitle::{SubtitleCandidate, SubtitleFile};
 use kinovna_extensions::tasks::TaskOutcome;
 use kinovna_extensions::types::{ExternalId, FileRef, ItemKind, ItemRef, Lang, UserCtx};
 use kinovna_extensions::ui::{ActionResult, UiAction, UiBlock};
+pub use kinovna_extensions::ui::{TrackAction, TrackTarget};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -125,6 +126,32 @@ pub trait Plugin: Send + Sync + 'static {
         _ctx: UserCtx,
         _action_id: String,
         _item: ItemRef,
+        _input: Value,
+    ) -> ExtResult<ActionResult> {
+        Err(ExtError::NotFound)
+    }
+
+    /// Actions on the tracks of the title's versions (`capabilities.track_actions`): the web shows them
+    /// in the version's track list next to every track of the action's `kinds`. Same rules as
+    /// [`Plugin::item_actions`] (10 s, in-memory state only).
+    async fn track_actions(
+        &self,
+        _host: &Host,
+        _ctx: UserCtx,
+        _item: ItemRef,
+    ) -> ExtResult<Vec<TrackAction>> {
+        Ok(Vec::new())
+    }
+
+    /// Click on a track action; `track` = the version and the track (readable as text through
+    /// `host.files.subtitle_text`). 10 s limit like [`Plugin::invoke_action`].
+    async fn invoke_track_action(
+        &self,
+        _host: &Host,
+        _ctx: UserCtx,
+        _action_id: String,
+        _item: ItemRef,
+        _track: TrackTarget,
         _input: Value,
     ) -> ExtResult<ActionResult> {
         Err(ExtError::NotFound)
@@ -467,6 +494,10 @@ impl FilesHost for Host {
             json!({ "root_id": root_id, "path": path }),
         )
         .await
+    }
+    async fn subtitle_text(&self, track_ref: &str) -> ExtResult<SubtitleText> {
+        self.call_as(h::FILES_SUBTITLE_TEXT, json!({ "track_ref": track_ref }))
+            .await
     }
 }
 
@@ -833,6 +864,22 @@ async fn dispatch<P: Plugin>(
             let item = param(params.clone(), "item")?;
             let input = params.get("input").cloned().unwrap_or(Value::Null);
             ok(plugin.invoke_action(host, ctx, action, item, input).await)
+        }
+        methods::TRACK_ACTIONS => {
+            let ctx = param(params.clone(), "ctx")?;
+            ok(plugin
+                .track_actions(host, ctx, param(params, "item")?)
+                .await)
+        }
+        methods::INVOKE_TRACK_ACTION => {
+            let ctx = param(params.clone(), "ctx")?;
+            let action = param(params.clone(), "action_id")?;
+            let item = param(params.clone(), "item")?;
+            let track = param(params.clone(), "track")?;
+            let input = params.get("input").cloned().unwrap_or(Value::Null);
+            ok(plugin
+                .invoke_track_action(host, ctx, action, item, track, input)
+                .await)
         }
         methods::RUN_TASK => ok(plugin.run_task(host, param(params, "task")?).await),
         methods::CHECK_USER_SETTINGS => {
