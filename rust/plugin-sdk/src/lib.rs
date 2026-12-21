@@ -412,6 +412,25 @@ impl Host {
 }
 
 #[async_trait]
+impl kinovna_extensions::system::SystemHost for Host {
+    /// Read operations go through `host.system.read`, the others through `host.system.manage`
+    /// (`kinovna_extensions::system::ops`); the user's own permissions apply.
+    async fn call(&self, user_id: Uuid, op: &str, params: Value) -> ExtResult<Value> {
+        let method = if kinovna_extensions::system::ops::READ.contains(&op) {
+            h::SYSTEM_READ
+        } else {
+            h::SYSTEM_MANAGE
+        };
+        Host::call(
+            self,
+            method,
+            json!({ "user_id": user_id, "op": op, "params": params }),
+        )
+        .await
+    }
+}
+
+#[async_trait]
 impl FilesHost for Host {
     async fn roots(&self) -> ExtResult<Vec<StorageRoot>> {
         self.call_as(h::FILES_ROOTS, json!({})).await

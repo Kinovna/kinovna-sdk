@@ -24,6 +24,7 @@ pub mod segments;
 pub mod settings;
 pub mod source;
 pub mod subtitle;
+pub mod system;
 pub mod tasks;
 pub mod transform;
 pub mod types;

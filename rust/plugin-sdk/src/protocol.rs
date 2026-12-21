@@ -112,6 +112,12 @@ pub mod host {
     pub const FILES_UPLOAD: &str = "host.files.upload";
     /// Notifications to users (the bell in Kinovna).
     pub const NOTIFY: &str = "host.notifications.send";
+    /// Server administration, read-only (`{ user_id, op, params }` → JSON, permission
+    /// `system.read`); operations in `kinovna_extensions::system::ops::READ`.
+    pub const SYSTEM_READ: &str = "host.system.read";
+    /// Server administration, changes (`{ user_id, op, params }`, permission `system.manage`);
+    /// operations in `kinovna_extensions::system::ops::MANAGE`.
+    pub const SYSTEM_MANAGE: &str = "host.system.manage";
 }
 
 /// Host API permission.
@@ -138,6 +144,12 @@ pub mod permissions {
     pub const USERS_ACCESS: &str = "users.access";
     /// Notifications to users (`host.notifications.send`).
     pub const NOTIFICATIONS: &str = "notifications";
+    /// Reading server state on behalf of a user (logs, overview, tasks, jobs, plugins,
+    /// settings without secrets); the user's own permissions apply (`host.system.read`).
+    pub const SYSTEM_READ: &str = "system.read";
+    /// Running tasks, retrying and cancelling jobs, restarting plugins on behalf of a user;
+    /// the user's own permissions apply (`host.system.manage`).
+    pub const SYSTEM_MANAGE: &str = "system.manage";
 }
 
 /// JSON-RPC 2.0 message (request, response and notification).
