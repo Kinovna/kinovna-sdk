@@ -26,7 +26,17 @@ pub fn spec(
         default,
         secret,
         section: None,
+        visible_if: None,
     }
+}
+
+/// The field is shown only while the setting `key` has one of `values`.
+pub fn visible_if(mut spec: SettingSpec, key: &str, values: &[&str]) -> SettingSpec {
+    spec.visible_if = Some(crate::protocol::VisibleIfSpec {
+        key: key.into(),
+        values: values.iter().map(|v| (*v).to_owned()).collect(),
+    });
+    spec
 }
 
 /// Checkbox field.

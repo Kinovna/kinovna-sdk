@@ -444,6 +444,7 @@ fn task_setting(task: &dyn ScheduledTask, leak: impl Fn(String) -> &'static str)
         secret: false,
         section: None,
         labels: &[],
+        visible_if: None,
     }
 }
 

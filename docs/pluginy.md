@@ -607,8 +607,10 @@ reading logs can be turned off (`plugin.assistant.share_logs`).
 
 - Provider: Claude through the official Anthropic Rust SDK (adaptive thinking, effort, server-side
   fallbacks; Claude's replies are stored and replayed unchanged, thinking blocks included),
-  DeepSeek (`https://api.deepseek.com/v1`, default model `deepseek-chat`) or any OpenAI-compatible
-  server (OpenAI, Ollama, LM Studio).
+  DeepSeek (default model `deepseek-chat`), Google Gemini (OpenAI-compatible endpoint, default
+  model `gemini-4-hydrogen`; tool calls are replayed unchanged with their thought signatures) or
+  any OpenAI-compatible server (OpenAI, Ollama, LM Studio). The settings form shows only the
+  fields of the chosen provider (`visible_if`).
 - A run goes on in the background (page calls have a 60 s limit); the page polls the conversation.
   Conversations are kept per user in the plugin storage (last 100).
 

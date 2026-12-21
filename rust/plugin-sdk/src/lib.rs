@@ -69,7 +69,7 @@ pub use kinovna_extensions::segments::{MediaSegment, SegmentFile, SegmentKind};
 pub use kinovna_extensions::{ExtError, ExtResult, async_trait};
 pub use protocol::{
     Capabilities, PageArea, PageSpec, PermissionSpec, PluginInfo, SectionSpec, SettingKind,
-    SettingSpec, TaskSpec, UiCallParams,
+    SettingSpec, TaskSpec, UiCallParams, VisibleIfSpec,
 };
 
 use protocol::{InitializeParams, Message, RpcError, codes, host as h, methods};

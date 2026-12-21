@@ -234,6 +234,17 @@ pub struct SettingSpec {
     /// Section the field starts (a heading and description above the field in the form).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<SectionSpec>,
+    /// Shown only while another setting of the plugin has one of the values (e.g. the fields of
+    /// the chosen provider); an older server shows the field always.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visible_if: Option<VisibleIfSpec>,
+}
+
+/// Condition of [`SettingSpec::visible_if`]: `key` = full key of another setting.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct VisibleIfSpec {
+    pub key: String,
+    pub values: Vec<String>,
 }
 
 /// Custom plugin permission for roles (`key` without the prefix, e.g. `share` → `plugin.<id>.share`).

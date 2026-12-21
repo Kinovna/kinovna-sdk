@@ -53,6 +53,14 @@ pub struct Section {
     pub description: &'static str,
 }
 
+/// The field is shown only while another field of the same form has one of `values` (e.g. the
+/// key of the chosen AI provider). The value is still stored and validated when hidden.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VisibleIf {
+    pub key: &'static str,
+    pub values: &'static [&'static str],
+}
+
 #[derive(Debug, Clone)]
 pub struct SettingDef {
     /// `tmdb.language`, `hls.segment_seconds`, `plugin.csfd.api_key`...
@@ -68,6 +76,8 @@ pub struct SettingDef {
     pub section: Option<Section>,
     /// Labels of enum values for the UI (in the same order as the values), empty = the values.
     pub labels: &'static [&'static str],
+    /// Shown only when another field has one of the values (`x-visible-if` in the schema).
+    pub visible_if: Option<VisibleIf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -250,6 +260,12 @@ impl SettingDef {
         if !self.labels.is_empty() {
             obj.insert("x-enum-labels".into(), json!(self.labels));
         }
+        if let Some(cond) = self.visible_if {
+            obj.insert(
+                "x-visible-if".into(),
+                json!({ "key": cond.key, "values": cond.values }),
+            );
+        }
         if self.secret {
             obj.insert("writeOnly".into(), json!(true));
             obj.insert("format".into(), json!("password"));
@@ -297,7 +313,22 @@ mod tests {
             secret: false,
             section: None,
             labels: &[],
+            visible_if: None,
         }
+    }
+
+    #[test]
+    fn visible_if_goes_into_the_schema() {
+        let mut d = def(SettingType::Bool);
+        assert!(d.schema().get("x-visible-if").is_none());
+        d.visible_if = Some(VisibleIf {
+            key: "plugin.x.provider",
+            values: &["a", "b"],
+        });
+        assert_eq!(
+            d.schema()["x-visible-if"],
+            json!({ "key": "plugin.x.provider", "values": ["a", "b"] })
+        );
     }
 
     #[test]
