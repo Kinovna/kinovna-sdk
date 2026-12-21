@@ -42,6 +42,13 @@ pub mod ops {
     /// Restarts a plugin (`{ id }`).
     pub const PLUGIN_RESTART: &str = "plugin_restart";
 
+    /// GET on the server REST API as the user (`{ path, query? }`, path from `/api/v1/`):
+    /// anything the user can read in the apps. Returns `{ status, body }`.
+    pub const API_GET: &str = "api_get";
+    /// Any call of the server REST API as the user (`{ method, path, body? }`): anything the user
+    /// can change in the apps (metadata, matches, libraries, users…). Returns `{ status, body }`.
+    pub const API: &str = "api";
+
     /// Read-only operations (`host.system.read`, permission `system.read`).
     pub const READ: &[&str] = &[
         LOGS,
@@ -54,9 +61,10 @@ pub mod ops {
         PLUGINS,
         SETTINGS,
         SETTINGS_AUDIT,
+        API_GET,
     ];
     /// Operations that change state (`host.system.manage`, permission `system.manage`).
-    pub const MANAGE: &[&str] = &[TASK_RUN, JOB_RETRY, JOB_CANCEL, PLUGIN_RESTART];
+    pub const MANAGE: &[&str] = &[TASK_RUN, JOB_RETRY, JOB_CANCEL, PLUGIN_RESTART, API];
 }
 
 /// Server administration on behalf of a user.
