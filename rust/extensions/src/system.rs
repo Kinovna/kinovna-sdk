@@ -45,6 +45,10 @@ pub mod ops {
     /// GET on the server REST API as the user (`{ path, query? }`, path from `/api/v1/`):
     /// anything the user can read in the apps. Returns `{ status, body }`.
     pub const API_GET: &str = "api_get";
+    /// What an `api` request would delete, without running it (same parameters as `api`):
+    /// `{ deletes, from_disk }`, counting what goes with it (episodes of a series, versions in a
+    /// storage root). An error means the server would refuse the request.
+    pub const API_IMPACT: &str = "api_impact";
     /// Any call of the server REST API as the user (`{ method, path, body? }`): anything the user
     /// can change in the apps (metadata, matches, libraries, users…). Returns `{ status, body }`.
     pub const API: &str = "api";
@@ -62,6 +66,7 @@ pub mod ops {
         SETTINGS,
         SETTINGS_AUDIT,
         API_GET,
+        API_IMPACT,
     ];
     /// Operations that change state (`host.system.manage`, permission `system.manage`).
     pub const MANAGE: &[&str] = &[TASK_RUN, JOB_RETRY, JOB_CANCEL, PLUGIN_RESTART, API];
